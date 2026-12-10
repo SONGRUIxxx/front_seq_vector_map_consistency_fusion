@@ -8,6 +8,65 @@
 - 输出：关联结果（哪些折线属于同一实例）+ 融合后的连续折线地图
 - 不算：图像主干训练、相机轨迹估计（位姿已给）
 
+---
+
+## 团队怎么一起干活
+
+**只有一条分支：`main`。没有个人分支、没有 PR、没有 review。**
+
+两个人都在 `main` 上直接提交，靠**目录分工**避免互相踩。
+
+### 每天的四步
+
+```bash
+git pull --rebase      # 1. 开工第一件事
+# ... 改你自己负责的目录 ...
+git status             # 2. 推之前看看自己改了啥
+git pull --rebase      # 3. 再同步一次
+git push               # 4. 推
+```
+
+`git push` 被拒（`rejected - non-fast-forward`）说明对方先推了——**再 `git pull --rebase` 一次**，冲突在本地解完再推。**永远不要 `git push --force`。**
+
+### 目录归谁
+
+代码按**职责**分目录，不按人分。下表里的 A / B 是角色，分工定了之后填名字。
+
+| 路径 | 谁负责 | 别人能做什么 |
+| --- | --- | --- |
+| `src/data/` `src/geom/` `src/eval/` | A | 只读 |
+| `src/model/rule_baseline.py` | A | 只读 |
+| `src/features/` `src/fusion/` | B | 只读 |
+| `src/model/mlp.py` | B | 只读 |
+| `configs/` | B | 改之前说一声 |
+| `src/common/schema.py` | 共享 | **改之前必须说一声**（两边代码都依赖它） |
+| `docs/COLLAB.md` `README.md` | 共享 | 改之前说一声 |
+| `sandbox/<名字>/` | 各自 | 不设限 |
+
+> 想改别人的文件不是禁止，是"先在群里打一行字"。5 秒钟，比事后解冲突便宜。
+
+### 三条容易忘的
+
+1. **推到 main 的代码要能跑。** 不需要完美，但别把"调了一半跑不动"的东西推上去——对方拉下来会浪费半天。
+2. **一次提交只做一件事。** 别写"今天写完了"这种大杂烩，出问题时没法回退。
+3. **数据、权重、个人笔记不进 git。** `.gitignore` 已经写好，别用 `git add -f` 绕过。
+
+### 草稿放哪
+
+`sandbox/song/`、`sandbox/yu/`。**这两个目录里的内容默认不进 git**（里面放了 `.gitignore`），随便写、随便删。
+
+一次性脚本、notebook、试错的图都扔这里。**正式代码不要从这里 import。**
+
+### 个人笔记放哪
+
+`PLAN.md`（我要做什么）和 `PROGRESS.md`（我做了什么）放在仓库根目录，**已 gitignore，只有你自己看得见**，不会被提交。
+
+### 完整规则
+
+改代码前请读 [docs/COLLAB.md](docs/COLLAB.md)：指标口径、文件所有权、接口约定（schema 和函数签名）、里程碑、风险表都在里面。
+
+---
+
 ## 任务要产出的东西
 
 | 交付物 | 位置 | 负责人 |
@@ -17,7 +76,6 @@
 | 测试集预测结果 | `predictions/test/` | A |
 | 带米制坐标的地图图示 | `reports/figures/` | A |
 | 研究备忘录（一页） | `reports/memo.md` | 全员 |
-| 进度书 / 计划书 | 个人 `log/<name>` 分支 | 各人自己 |
 
 评分构成见 [docs/COLLAB.md](docs/COLLAB.md) 的「评分项对照」一节。
 
@@ -53,7 +111,8 @@ python scripts/04_predict_test.py
 
 ```
 configs/            实验配置（阈值、超参、split 定义）
-src/data/           数据读取、标定、位姿、候选折线
+src/common/         共享数据结构（schema）与配置加载
+src/data/           数据读取、标定、位姿、候选折线、候选对生成
 src/geom/           坐标变换、重采样、几何量
 src/features/       关联特征工程
 src/model/          规则基线 + MLP
@@ -61,12 +120,9 @@ src/fusion/         折线融合
 src/eval/           关联指标 + 地图指标
 scripts/            可复现命令入口（00–04）
 tests/              单元测试 + 合成 fixture
+sandbox/            个人草稿区（不进 git）
 data/               原始数据（gitignore）
 outputs/            中间产物、权重（gitignore）
 predictions/        测试集输出（提交用，小文件可入库）
 reports/            指标表、图、研究备忘录
 ```
-
-## 协作
-
-改代码前请先读 [docs/COLLAB.md](docs/COLLAB.md)：分支模型、文件所有权、接口约定、PR 流程都在里面。

@@ -1,6 +1,6 @@
 # 协作约定（COLLAB）
 
-> 本文件是**唯一**的协作规则来源。有歧义、有分歧，改这里，然后 PR。
+> 本文件是**唯一**的协作规则来源。有歧义、有分歧，改这里，然后在群里说一句。
 > 代码可以各写各的，但这里的东西必须两人一致，否则一定会在合并时打架。
 
 ---
@@ -16,15 +16,18 @@
 | 数据 | nuScenes v1.0-mini：6 场景 / 99 张前视图，train·val·test 各 2 场景 |
 | 已给 | 标定、参考位姿、官方地图分隔线、逐帧米制折线候选（两种来源） |
 | 不要求 | 训练图像主干、估计相机轨迹 |
-| 主分支 | `main` —— 只放**能跑通的代码 + 团队共享文档** |
-| 个人分支 | `feat/<name>` 代码；`log/<name>` 个人计划书/进度书 |
+| 分支 | **只有 `main` 一条** —— 没有个人分支、没有 PR、没有 review |
+| 个人笔记 | `PLAN.md` / `PROGRESS.md` 放仓库根目录，**已 gitignore，永不入库** |
+| 个人草稿 | `sandbox/<name>/`，同样 gitignore |
 | 交付 | 代码 + 运行命令 + 验证指标 + 测试预测 + 地图图示 + 一页备忘录 |
 
-**三条铁律**
+**五条铁律**
 
 1. `main` 上的每个提交都必须能跑：`python scripts/00_check_data.py --split val` 不报错。
-2. 不往 `main` 直接 push。一律走 PR，另一人 review 后 squash merge。
-3. 数据、权重、中间产物不进 git（`.gitignore` 已经写好，别用 `git add -f` 绕过）。
+2. 只改自己负责的目录（§3.2）。要动别人的文件，先在群里打一行字。
+3. 每天开工 `git pull --rebase`，推之前再 `git pull --rebase` 一次，冲突在本地解。
+4. 数据、权重、中间产物、个人笔记都不进 git（`.gitignore` 已写好，别用 `git add -f` 绕过）。
+5. 一次提交只做一件事。
 
 ---
 
@@ -123,20 +126,24 @@
 | 产出 | `src/data/` `src/geom/` `src/eval/` `src/model/rule_baseline.py` `scripts/00` `scripts/01` `scripts/04` `reports/figures/` | `src/features/` `src/model/mlp.py` `src/fusion/` `scripts/02` `scripts/03` `configs/` |
 | 阻塞风险 | 无 | 依赖 A 的 schema → 用 D1 的 fixture 解耦 |
 
-### 3.2 文件所有权（防合并冲突的第一道防线）
+> **分工还没定**，定了之后把名字填到 A / B 上，并同步改 README 的表格。
+
+### 3.2 文件所有权（防冲突的第一道防线）
 
 | 路径 | 所有者 | 别人能做什么 |
 | --- | --- | --- |
-| `src/data/**` `src/geom/**` `src/eval/**` | A | 只读；需要改就发 issue / 提 PR 给 A |
+| `src/data/**` `src/geom/**` `src/eval/**` | A | 只读；需要改就在群里说 |
 | `src/features/**` `src/fusion/**` | B | 只读；同上 |
 | `src/model/rule_baseline.py` | A | 只读 |
 | `src/model/mlp.py` | B | 只读 |
-| `configs/**` | B | A 提 PR 改 |
-| `docs/COLLAB.md` `README.md` | 共享 | 谁改谁 PR，另一人 approve |
+| `configs/**` | B | A 改之前说一声 |
+| `src/common/schema.py` | 共享 | **改之前必须说一声**（两边都依赖它） |
+| `docs/COLLAB.md` `README.md` | 共享 | 谁改谁负责知会对方 |
 | `tests/**` | 共享 | 各测自己那层 |
 | `reports/**` | 共享（A 主导） | B 只加自己实验的图 |
+| `sandbox/**` | 各人 | 不设限，反正不进 git |
 
-> 跨所有权改动**不是禁止**，是"必须走 PR + 对方 review"。这条能省掉 80% 的合并冲突。
+> 跨所有权改动**不是禁止**，是"先在群里说一句，改完让对方看一眼"。这条能省掉 80% 的冲突。
 
 ### 3.3 交接点
 
@@ -144,84 +151,62 @@
 | --- | --- | --- |
 | D1 晚 | A 交出 `tests/fixtures/` 合成样例（3 帧、10 条折线、含 GT ID） | 提交到 `main` |
 | D2 晚 | **数据 schema 冻结**（§5.1），`load_split()` 可用 | `main` 上打 tag `schema-v1` |
-| D5 | 规则基线跑通，指标口径确认 | 检查点 PR |
-| D9 | 三种融合的指标表齐全 | 检查点 PR |
+| D5 | 规则基线跑通，指标口径确认 | 检查点 |
+| D9 | 三种融合的指标表齐全 | 检查点 |
 
 ---
 
-## 4. 分支模型
+## 4. 主干模型：只有 main 一条分支
 
 ```
-main                     ← 只放可运行代码 + 团队共享文档
- ├── feat/<name>         ← 每人长期开发分支，PR 回 main
- └── log/<name>          ← 个人计划书 / 进度书，永久不合并
+main  ← 唯一的分支。两个人都在这里提交。
 ```
 
-### 4.1 规则
+### 4.1 为什么不用分支
 
-| 分支 | 命名 | 生命周期 | 能否进 main |
-| --- | --- | --- | --- |
-| `main` | — | 永久 | — |
-| `feat/songrui`、`feat/<组员>` | `feat/<拼音或英文名>` | 全程，可反复提交 | ✅ 只通过 PR |
-| `log/songrui`、`log/<组员>` | `log/<name>`（**孤立分支**） | 全程 | ❌ **永不合并** |
-| `fix/<简短描述>` | 临时 | 修完即删 | ✅ 通过 PR |
+两人、两周、没有线上版本，**冲突的概率远低于"项目做不完"的概率**。
 
-- 小改动（改个阈值、修个 typo）也走 `feat/<name>` 提交，再 PR。**不要**为每个小改动开新分支，两人项目会乱。
-- `feat/<name>` 合并后不要删，继续用；只是合并时把 main merge 回来一次（`git merge main`），别 rebase 已推送的历史。
+个人分支在主流实践里本来就是反模式：分支活得越久，合并越难。它的唯一收益是"隔离没写完的代码"，而这个收益可以用纪律换掉。
 
-### 4.2 个人计划书 / 进度书怎么"只在自己分支、不进 main"
+代价（接受就行）：
 
-这是本仓库的正式约定（不是变通）：
+| 代价 | 缓解办法 |
+| --- | --- |
+| 没写完的代码推上去，对方拉到就是坏的 | 只在能跑的时候推；调不动的东西放 `sandbox/<name>/` |
+| 没有 review | 推完在群里喊一句，让对方看一眼 commit |
+| 出问题只能按 commit 回滚 | 一次提交只做一件事，别 mega-commit |
 
-**做法：单独一条**孤立分支** `log/<name>`（与 main 无共同历史、只含笔记），物理上放在另一个工作目录（git worktree）。**
+**什么时候该重新考虑分支**，出现任意一条就上：
 
-```bash
-# 一次性创建（在仓库根目录执行）。--orphan 很关键：分支里只有笔记，没有代码
-git worktree add --orphan -b log/<name> ../fsvmc-notes-<name>
+- 两人开始改**同一批文件**（比如一起调 `build_pairs.py` 的输出格式）
+- 有人的改动要**几天才能跑通**，但另一个人需要 `main` 保持可用
+- 想回滚一个改动，却发现它和别的改动混在一个大 commit 里
 
-# 之后每天都在这个目录里写计划书和进度书
-cd ../fsvmc-notes-<name>
-#   docs/PLAN-<name>.md      我要做什么
-#   docs/PROGRESS-<name>.md  我做了什么
-git add . && git commit -m "log: 2026-12-11 进度" && git push -u origin log/<name>
-```
+### 4.2 为什么不用"每人一个顶层文件夹"
 
-组员的一次性命令（把 `songrui` 换成自己的名字）：
+代码按**职责**分目录（`src/data`、`src/model`…），**不按人分**。按人分有三个具体坏处：
 
-```bash
-cd <仓库路径>
-git worktree add --orphan -b log/<组员> ../fsvmc-notes-<组员>
-```
+- import 路径会变成 `song.src.data...` / `yu.src.data...`，两边代码没法互相调用
+- 共同要用的东西（schema、config、指标函数）不知道放谁的目录
+- 人一换，目录名就开始骗人
 
-> 为什么要 `--orphan`：普通 `git worktree add -b log/x` 会把整个代码库也 checkout 到笔记目录里，你在那个目录改代码就会提交到 `log/x` 分支上 —— 一个很难发现的坑。孤立分支目录里只有两个 md 文件，改代码必须回主仓库。
+想要"个人地盘"，用 `sandbox/<name>/`：放草稿、一次性脚本、notebook、试错代码。
 
-为什么用 worktree 而不是切分支：
+**唯一一条硬规矩：`src/` 不许 import `sandbox/` 里的东西。**
 
-- 主目录永远停在 `feat/<name>`，**写日志不用切分支、不用 stash**，不会把没写完的代码带进日志提交。
-- 想手滑把日志提交到 `feat` 都做不到 —— 那个目录里根本没有这些文件。
-- `log/<name>` 分支永远不 PR，`main` 里就永远没有它。
+草稿写好了，把整理过的版本挪进 `src/`（按职责放），草稿本身留着或删掉都行。
 
-**如果不想用 worktree**（少一个目录，但每次要切分支）：
+### 4.3 个人计划书 / 进度书
 
-```bash
-git checkout log/songrui
-# 写文件
-git add . && git commit -m "log: ..." && git push
-git checkout feat/songrui
-```
+`PLAN.md`（我要做什么）和 `PROGRESS.md`（我做了什么）放在**仓库根目录**。
 
-这个方式的风险是：切分支前忘了提交代码 → `checkout` 报错或把改动带走。**新手更推荐 worktree。**
+`.gitignore` 里已经排除了它们，所以：
 
-**为什么两条分支都要有 `docs/` 前缀 + 名字**：两人各写 `<name>.md` 而不是共用一个 `PROGRESS.md`。即使哪天真的合并，也是两个不同文件、零冲突；共用文件则每行都要打架。
+- `git status` 看不见它们，`git add .` 也不会加进去
+- 只给自己看，不上传，不备份到 GitHub
+- **永远不要 `git add -f PLAN.md`** —— 那是唯一能绕过 gitignore 把它塞进 main 的方式
 
-**禁止**：把 `docs/PROGRESS-*.md`、`docs/PLAN-*.md` 提交到 `feat/<name>` 或 `main`。如果你已经在 `feat` 上不小心提交了：
-
-```bash
-git switch feat/songrui
-git rm --cached docs/PROGRESS-songrui.md docs/PLAN-songrui.md   # 只取消跟踪，文件还在
-git commit -m "chore: 移出个人笔记"
-```
-然后把文件挪到 worktree 目录里重新提交到 `log/songrui`。
+想备份就单独开一个仓库，或者扔云盘。想让组员看，念给他听或者截图。
 
 ---
 
@@ -311,7 +296,8 @@ def eval_map(fused: list[Polyline], gt_map: list[Polyline], lat_tol: float) -> d
 ```
 
 > **改动规则**：往 `Pair` 加字段 → 只加在末尾、给默认值 → 不需要全员同步。
-> 改变已有字段含义 → 必须在 PR 里 @ 对方，并且当天合完。
+> 改变已有字段含义 → 必须在群里说，并且当天改完。
+> **`FEATURE_NAMES` 的顺序谁都不许动** —— 动了不报错，只是模型输入整体错位。
 
 ### 5.3 数据目录（不进 git）
 
@@ -330,7 +316,7 @@ data/
 
 ---
 
-## 6. 提交与 PR
+## 6. 提交与推送
 
 ### 6.1 提交信息
 
@@ -339,36 +325,44 @@ data/
 
 feat:   新功能
 fix:    修 bug
-exp:    实验（改动/参数，不改接口）
+exp:    实验（改参数/特征，不改接口）
 docs:   文档
 test:   测试
 chore:  杂活（gitignore、依赖）
-log:    【仅 log/<name> 分支】进度书/计划书
 ```
 
 例：`feat: add hausdorff distance feature`、`exp: mlp hidden 32->16, val F1 0.81->0.84`
 
-**一次提交只做一件事。** 不要"今天写完了"这种 mega-commit —— 出问题时没法回退，也没法 review。
+**一次提交只做一件事。** 不要"今天写完了"这种 mega-commit —— 出问题时没法回退。
 
-### 6.2 PR 检查清单（抄进 PR 描述）
+### 6.2 推送前自检
 
 - [ ] `python scripts/00_check_data.py --split val` 通过
 - [ ] `python -m pytest tests/ -q` 通过
-- [ ] 没提交 `data/` `outputs/` 权重，没提交 `docs/PLAN-*` `docs/PROGRESS-*`
-- [ ] 改了指标口径/配置默认值 → 已在 PR 里说明并 @ 对方
+- [ ] 没有提交 `data/` `outputs/` 权重；没有用 `git add -f` 绕过 gitignore
+- [ ] 改了指标口径或配置默认值 → 已在群里说过
 - [ ] 新增/修改了图或指标 → 附一行结果数字（例：`val F1 0.83`）
 
-### 6.3 合并方式
+### 6.3 推送流程
 
-- 用 **squash merge**（GitHub PR 页面的 "Squash and merge"），`main` 历史保持一条线。
-- 合并后两人都执行：`git checkout feat/<name> && git merge main`，把 main 拉回自己分支。
-- 谁合并谁负责确认 `main` 仍能跑。
+```bash
+git pull --rebase     # 先同步
+git push              # 再推
+```
+
+`git push` 被拒（`rejected - non-fast-forward`）= 对方在你之前推了。**再 `git pull --rebase` 一次**，冲突在本地解完再推。
+
+**禁止 `git push --force`。** 那会抹掉对方的提交。
 
 ### 6.4 冲突处理
 
-1. 先 `git merge main` 到自己分支，在**自己分支上**解冲突，不要反向。
-2. 冲突出现在 `configs/` 或 `docs/COLLAB.md` → 停下来在群里说一声，确认以谁为准再解。
-3. 冲突出现在 `src/**` 的同一个函数 → 说明违反了 §3.2，解完之后在群里复盘一句"这个文件以后归谁"。
+1. 冲突一定在**自己本地**解决，解完 commit 再推。
+2. 冲突出现在 `configs/` 或 `docs/COLLAB.md` → 停下来在群里说一声，确认以谁为准。
+3. 冲突出现在 `src/**` 的同一个函数 → 说明违反了 §3.2，解完之后复盘一句"这个文件以后归谁"。
+
+> **注意**：git 只能发现"文本冲突"，发现不了"语义冲突"。
+> 比如你改了 `Pair.features` 的顺序、对方改了读它的模型代码 —— 两处不冲突，合并得很干净，但模型输入全错位了，还不报错。
+> 这种只能靠 §5.2 的契约冻结 + `tests/` + 群里说一句来防。
 
 ---
 
@@ -404,35 +398,38 @@ log:    【仅 log/<name> 分支】进度书/计划书
 | 关联退化成"距离阈值" | MLP 与规则基线几乎一样 | 检查特征是否都被归一化；加入 `range_m`、`overlap_ratio`、`curvature_diff` 这类规则基线用不到的信号；做 hard negative（相邻平行线）分析 |
 | 负样本太简单，P 虚高 | P 0.99 但没有意义 | 用**空间门控后的候选对**报指标，并在报告里写明门控值；另外单独报"难例子集"（最近邻距离 < 1.5 m 且方向差 < 10°）上的 P/R |
 | 错误合并率居高不下 | 相邻两条真线被并成一条 | 这是本题的正式难点，不要靠调阈值掩盖；用聚类层面的约束（一个实例在一帧内最多一条折线）来兜底 |
-| 两人接口对不上 | D5 合并时大面积冲突 | fixture 先行 + schema 早冻结 + §3.2 文件所有权 |
+| 两人接口对不上 | D5 时大面积返工 | fixture 先行 + schema 早冻结 + §3.2 文件所有权 |
 | 测试集泄漏 | val 调参调太狠 | val 选阈值/超参，test **只跑一次**；报告里写清哪个数字来自 val、哪个来自 test |
 
 ---
 
 ## 9. 计划书 / 进度书规则
 
-两条分支、两个文件、各写各的：
+两个文件，放在**仓库根目录**，**已 gitignore，只给自己看**：
 
-| 文件 | 位置 | 什么时候写 |
-| --- | --- | --- |
-| `docs/PLAN-<name>.md` | `log/<name>` 分支 | 每天开始前更新"今天要做什么"，可以写得很细（任务拆到 15 分钟粒度都行） |
-| `docs/PROGRESS-<name>.md` | `log/<name>` 分支 | 每天结束后写"做了什么 / 卡在哪 / 明天第一件事" |
+| 文件 | 什么时候写 |
+| --- | --- |
+| `PLAN.md` | 每天开始前更新"今天要做什么"，可以细到 15 分钟粒度 |
+| `PROGRESS.md` | 每天收工前 5 分钟写"做了什么 / 卡在哪 / 明天第一件事" |
 
 要求（对自己，不是对评分）：
 
-- 进度书里**记数字**，不只记"完成了"。例：`val: P=0.82 R=0.75 误合并=0.11，比昨天 R+0.05（加了 overlap_ratio）`。
-- 卡住超过 30 分钟就写进进度书，并在群里同步 —— 两周项目里，闷头卡半天是最贵的错误。
-- 进度书里记**场景号和折线 ID**（例：`scene-1094 f07 p03 与 f11 p02 误合并`），后面写备忘录和案例直接从这里抄。
+- 进度书里**记数字**，不只记"完成了"。例：`val: P=0.82 R=0.75 误合并=0.11，比昨天 R+0.05（加了 overlap_ratio）`
+- 卡住超过 30 分钟就写进进度书，并在群里同步 —— 两周项目里，闷头卡半天是最贵的错误
+- 进度书里记**场景号和折线 ID**（例：`scene-1094 f07 p03 与 f11 p02 误合并`），后面写备忘录和案例直接从这里抄
+
+> 想让组员看你的笔记：念给他听、截图，或者单独开一个仓库。**不要 `git add -f`。**
 
 ---
 
 ## 10. 常用命令速查
 
 ```bash
-git switch -c feat/songrui            # 首次建个人分支
-git merge main                        # 把 main 拉回自己分支
-git worktree add -b log/songrui ../fsvmc-notes-songrui   # 个人笔记工作目录
-git worktree list                     # 看当前有哪些工作目录
-git branch -a                         # 看所有分支
-git log --oneline --graph --all -20   # 看分支图
+git pull --rebase            # 开工第一件事 / 推之前再拉一次
+git status                   # 推之前看自己改了哪些文件
+git push                     # 被拒（非快进）就再 pull --rebase
+git log --oneline -10        # 最近改了什么
+git show <commit>            # 某次改动的细节
+git add -p                   # 逐块挑选要提交的改动（mega-commit 的解药）
+git switch -c tmp-try        # 想试危险操作时临时开一条分支，试完 git switch main && git branch -D tmp-try
 ```

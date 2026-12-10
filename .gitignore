@@ -36,6 +36,10 @@ desktop.ini
 # DSH 沙箱恢复记录（本地调试产物）
 .dsh-acl-recovery/
 
+# ---- 个人笔记（只给自己看，绝不入库）----
+PLAN.md
+PROGRESS.md
+
 # ---- 明确允许入库的东西 ----
 # predictions/  测试集预测，体积小，要提交
 # reports/      指标表、图、备忘录，要提交
