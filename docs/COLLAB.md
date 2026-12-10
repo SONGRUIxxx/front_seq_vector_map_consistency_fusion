@@ -17,13 +17,13 @@
 | 已给 | 标定、参考位姿、官方地图分隔线、逐帧米制折线候选（两种来源） |
 | 不要求 | 训练图像主干、估计相机轨迹 |
 | 分支 | **只有 `main` 一条** —— 没有个人分支、没有 PR、没有 review |
-| 个人笔记 | `PLAN.md` / `PROGRESS.md` 放仓库根目录，**已 gitignore，永不入库** |
-| 个人草稿 | `sandbox/<name>/`，同样 gitignore |
+| 个人笔记 | `计划书.md` / `进度书.md` 放仓库根目录，**已 gitignore，永不入库** |
+| 工作区 | `数据与评测/`、`模型与融合/`，**一人一个文件夹** |
 | 交付 | 代码 + 运行命令 + 验证指标 + 测试预测 + 地图图示 + 一页备忘录 |
 
 **五条铁律**
 
-1. `main` 上的每个提交都必须能跑：`python scripts/00_check_data.py --split val` 不报错。
+1. `main` 上的每个提交都必须能跑：`python 数据与评测/00_check_data.py --split val` 不报错。
 2. 只改自己负责的目录（§3.2）。要动别人的文件，先在群里打一行字。
 3. 每天开工 `git pull --rebase`，推之前再 `git pull --rebase` 一次，冲突在本地解。
 4. 数据、权重、中间产物、个人笔记都不进 git（`.gitignore` 已写好，别用 `git add -f` 绕过）。
@@ -35,9 +35,9 @@
 
 | 分值 | 要求 | 落在哪里 | 负责人 |
 | --- | --- | --- | --- |
-| 20 | 基础数据上实现**距离 + 方向**规则关联 | `src/model/rule_baseline.py` | A |
-| 30 | 训练**小型 MLP**，并验证**至少一项自选改动** | `src/model/mlp.py` + 消融实验 | B |
-| 30 | 比较**直接叠加 / 规则融合 / 模型融合** | `src/fusion/` + `scripts/03_compare_fusion.py` | B（A 出指标） |
+| 20 | 基础数据上实现**距离 + 方向**规则关联 | `数据与评测/rule_baseline.py` | A |
+| 30 | 训练**小型 MLP**，并验证**至少一项自选改动** | `模型与融合/mlp.py` + 消融实验 | B |
+| 30 | 比较**直接叠加 / 规则融合 / 模型融合** | `模型与融合/` + `模型与融合/03_compare_fusion.py` | B（A 出指标） |
 | — | 报告关联 P/R、错误合并率、地图覆盖率、重复覆盖长度、横向误差 | `reports/metrics/` | A |
 | — | 展示**至少一处对的和一处并错的**案例 | `reports/figures/` | A |
 | 20 | 加分项三选一（见 §1.2） | 待定 | 待定 |
@@ -53,7 +53,7 @@
 | 重复覆盖长度(m) | 融合结果中，同一真实例被多条折线重复覆盖的长度 —— 直接对应"重复线" | ↓ |
 | 横向误差(m) | 融合折线到最近 GT 折线的距离：mean / median / P95 | ↓ |
 
-> `lat_tol` 默认 0.5 m，写进 `configs/default.yaml`，**两人用同一个值**，改了就同时改配置并说明。
+> `lat_tol` 默认 0.5 m，写进 `共用/config.yaml`，**两人用同一个值**，改了就同时改配置并说明。
 
 ### 1.2 加分项（三选一，最高 20 分）
 
@@ -73,38 +73,38 @@
 数据包 (poses / calib / 官方地图 / 候选折线)
         │
         ▼
-[1] 读取 & 对齐               src/data/
+[1] 读取 & 对齐               数据与评测/
     · 逐帧候选折线（车辆坐标系，米）
     · 位姿 → 世界坐标系变换
         │
         ▼
-[2] 折线规整化                src/geom/
+[2] 折线规整化                数据与评测/
     · 等弧长重采样（0.5 m）
     · 排序、去重、方向归一
         │
         ▼
-[3] 候选对生成                src/data/pairs.py
+[3] 候选对生成                数据与评测/pairs.py
     · 空间门控（例：10 m 内才配对）→ 否则 O(n²) 且全是平凡负样本
     · 标签来自 GT 实例 ID
         │
         ▼
-[4] 特征工程                  src/features/
+[4] 特征工程                  模型与融合/
     · 点到线距离（mean/min/max/Hausdorff）
     · 方向差（按重叠长度加权）
     · 重叠弧长、端点距离、长度比、曲率差、Δt、离相机距离
         │
-        ├──► [5a] 规则基线：d < d_thr 且 θ < θ_thr     src/model/rule_baseline.py
-        └──► [5b] MLP：特征 → P(同实例)                src/model/mlp.py
+        ├──► [5a] 规则基线：d < d_thr 且 θ < θ_thr     数据与评测/rule_baseline.py
+        └──► [5b] MLP：特征 → P(同实例)                模型与融合/mlp.py
         │
         ▼
 [6] 关联 → 聚类成实例（并查集 / 传递闭包）
         │
         ▼
-[7] 融合：等权 / 近场优先 / 长度加权            src/fusion/
+[7] 融合：等权 / 近场优先 / 长度加权            模型与融合/
     · 每个输出点保留来源：(scene, frame, polyline_id, point_idx)  ← 「可追溯」
         │
         ▼
-[8] 指标 + 图                                 src/eval/  +  reports/
+[8] 指标 + 图                                 数据与评测/  +  reports/
 ```
 
 **关键设计决定（先定，别中途改）**
@@ -123,7 +123,7 @@
 | | A（数据与评测） | B（模型与融合） |
 | --- | --- | --- |
 | 职责 | 数据读取、坐标变换、候选对、标注、全部指标、可视化、规则基线 | 特征工程、MLP、自选改动消融、三种融合、加分项实验 |
-| 产出 | `src/data/` `src/geom/` `src/eval/` `src/model/rule_baseline.py` `scripts/00` `scripts/01` `scripts/04` `reports/figures/` | `src/features/` `src/model/mlp.py` `src/fusion/` `scripts/02` `scripts/03` `configs/` |
+| 产出 | `数据与评测/`（含 `00` `01` `04` 三个入口脚本）`reports/figures/` | `模型与融合/`（含 `02` `03` 两个入口脚本） |
 | 阻塞风险 | 无 | 依赖 A 的 schema → 用 D1 的 fixture 解耦 |
 
 > **分工还没定**，定了之后把名字填到 A / B 上，并同步改 README 的表格。
@@ -132,16 +132,14 @@
 
 | 路径 | 所有者 | 别人能做什么 |
 | --- | --- | --- |
-| `src/data/**` `src/geom/**` `src/eval/**` | A | 只读；需要改就在群里说 |
-| `src/features/**` `src/fusion/**` | B | 只读；同上 |
-| `src/model/rule_baseline.py` | A | 只读 |
-| `src/model/mlp.py` | B | 只读 |
-| `configs/**` | B | A 改之前说一声 |
-| `src/common/schema.py` | 共享 | **改之前必须说一声**（两边都依赖它） |
+| `数据与评测/**` | A | 只读；需要改就在群里说 |
+| `模型与融合/**` | B | 只读；同上 |
+| `共用/**` | 共享 | **改之前必须说一声**（两边都依赖它） |
+| `共用/schema.py` | 共享 | 字段只能往末尾加，加完跑 `pytest` |
 | `docs/COLLAB.md` `README.md` | 共享 | 谁改谁负责知会对方 |
 | `tests/**` | 共享 | 各测自己那层 |
 | `reports/**` | 共享（A 主导） | B 只加自己实验的图 |
-| `sandbox/**` | 各人 | 不设限，反正不进 git |
+| `predictions/**` | A | 只读 |
 
 > 跨所有权改动**不是禁止**，是"先在群里说一句，改完让对方看一眼"。这条能省掉 80% 的冲突。
 
@@ -172,7 +170,7 @@ main  ← 唯一的分支。两个人都在这里提交。
 
 | 代价 | 缓解办法 |
 | --- | --- |
-| 没写完的代码推上去，对方拉到就是坏的 | 只在能跑的时候推；调不动的东西放 `sandbox/<name>/` |
+| 没写完的代码推上去，对方拉到就是坏的 | 只在能跑的时候推；调不动的留在本地，别推 |
 | 没有 review | 推完在群里喊一句，让对方看一眼 commit |
 | 出问题只能按 commit 回滚 | 一次提交只做一件事，别 mega-commit |
 
@@ -182,29 +180,45 @@ main  ← 唯一的分支。两个人都在这里提交。
 - 有人的改动要**几天才能跑通**，但另一个人需要 `main` 保持可用
 - 想回滚一个改动，却发现它和别的改动混在一个大 commit 里
 
-### 4.2 为什么不用"每人一个顶层文件夹"
+### 4.2 为什么是两个文件夹，一人一个
 
-代码按**职责**分目录（`src/data`、`src/model`…），**不按人分**。按人分有三个具体坏处：
+仓库里只有两个工作文件夹：`数据与评测/`、`模型与融合/`，**一人一个**。
 
-- import 路径会变成 `song.src.data...` / `yu.src.data...`，两边代码没法互相调用
-- 共同要用的东西（schema、config、指标函数）不知道放谁的目录
-- 人一换，目录名就开始骗人
+好处很直接：
 
-想要"个人地盘"，用 `sandbox/<name>/`：放草稿、一次性脚本、notebook、试错代码。
+- 你永远不会在改"对方正在改的那个文件"——那本来就是两个不同的文件树
+- 不需要 CODEOWNERS、不需要每天协调"这个函数放哪"，冲突概率接近零
+- 老师翻仓库，一眼看出谁做了什么
 
-**唯一一条硬规矩：`src/` 不许 import `sandbox/` 里的东西。**
+代价和应对：
 
-草稿写好了，把整理过的版本挪进 `src/`（按职责放），草稿本身留着或删掉都行。
+| 代价 | 应对 |
+| --- | --- |
+| 两边共用的代码放哪 | 只有 `共用/`（`schema.py` + `config.yaml`）。它小、稳、改得少，改之前说一句就够 |
+| 两个人怎么协作 | **不 import 对方代码，靠文件交接**：A 产 `outputs/pairs_{split}.npz`，B 读它。接口 = 文件格式 + `FEATURE_NAMES`，见 §5 |
+| 想复用对方写的函数 | 复制过去，或者把那个函数挪进 `共用/`，不要直接 import 对方文件夹 |
+
+**唯一一条硬规矩：任何一方都不许 import 另一方文件夹里的东西。**
+
+跨文件夹 import 技术上做得到（加三行 bootstrap 就行），但会让两个文件夹重新耦合在一起 —— 那就失去了"一人一个"的全部好处。
+
+> 每个脚本开头都要有这三行，否则 import 不到 `共用/`：
+>
+> ```python
+> import sys, os
+> sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+> from 共用.schema import Polyline, Pair, FEATURE_NAMES
+> ```
 
 ### 4.3 个人计划书 / 进度书
 
-`PLAN.md`（我要做什么）和 `PROGRESS.md`（我做了什么）放在**仓库根目录**。
+`计划书.md`（我要做什么）和 `进度书.md`（我做了什么）放在**仓库根目录**。
 
 `.gitignore` 里已经排除了它们，所以：
 
 - `git status` 看不见它们，`git add .` 也不会加进去
 - 只给自己看，不上传，不备份到 GitHub
-- **永远不要 `git add -f PLAN.md`** —— 那是唯一能绕过 gitignore 把它塞进 main 的方式
+- **永远不要 `git add -f 计划书.md`** —— 那是唯一能绕过 gitignore 把它塞进 main 的方式
 
 想备份就单独开一个仓库，或者扔云盘。想让组员看，念给他听或者截图。
 
@@ -240,7 +254,7 @@ Pair = {
 }
 ```
 
-**特征名表**（`src/features/spec.py`，用于画图和写报告，顺序即列序）
+**特征名表**（`共用/schema.py`，用于画图和写报告，顺序即列序）
 
 ```python
 FEATURE_NAMES = [
@@ -255,39 +269,39 @@ FEATURE_NAMES = [
 ### 5.2 函数签名（冻结后只加不改）
 
 ```python
-# src/data/dataset.py          A 负责
+# 数据与评测/dataset.py          A 负责
 def load_split(split: str, root: Path) -> list[Polyline]:
     """split ∈ {"train","val","test"}；返回该 split 全部场景的候选折线。"""
 
 def to_world(pl: Polyline, pose: Pose) -> np.ndarray:
-    """车辆坐标 (N,2) → 世界坐标 (N,2)。pose 给 yaw 与平移。
+    """车辆坐标 (N,2) → 世界坐标 (N,2)。pose 给 yaw 与平移。"""
 
-# src/data/pairs.py            A 负责
+# 数据与评测/pairs.py            A 负责
 def build_pairs(polys: list[Polyline], gate_m: float) -> list[Pair]:
     """仅生成空间上可能相关的候选对（含标签）。gate_m 来自 config。"""
 
-# src/features/compute.py      B 负责
+# 模型与融合/features.py      B 负责
 def extract(pair: Pair, polys_by_id: dict) -> np.ndarray:
     """返回 (D,)，顺序与 FEATURE_NAMES 一致。"""
 
-# src/model/rule_baseline.py   A 负责
+# 数据与评测/rule_baseline.py   A 负责
 def predict_pairs(pairs: list[Pair], d_thr: float, theta_thr_deg: float) -> np.ndarray:
     """返回 (len(pairs),) 的 0/1。"""
 
-# src/model/mlp.py             B 负责
+# 模型与融合/mlp.py             B 负责
 class AssocMLP:
     def fit(self, X, y, **kw) -> "AssocMLP": ...
     def predict_proba(self, X) -> np.ndarray: ...
 
-# src/fusion/cluster.py        B 负责
+# 模型与融合/cluster.py        B 负责
 def cluster(pairs: list[Pair], probs: np.ndarray, thr: float) -> list[list[str]]:
     """并查集；返回实例 → polyline_id 列表。"""
 
-# src/fusion/merge.py          B 负责
+# 模型与融合/merge.py          B 负责
 def merge(instances, polys_by_id, mode: str) -> list[Polyline]:
     """mode ∈ {"direct","rule","model"}；输出折线带 provenance 列表。"""
 
-# src/eval/metrics.py          A 负责
+# 数据与评测/metrics.py          A 负责
 def eval_association(pred_labels, gt_labels) -> dict:
     """{'precision','recall','f1','wrong_merge_rate','n_pairs'}"""
 
@@ -337,7 +351,7 @@ chore:  杂活（gitignore、依赖）
 
 ### 6.2 推送前自检
 
-- [ ] `python scripts/00_check_data.py --split val` 通过
+- [ ] `python 数据与评测/00_check_data.py --split val` 通过
 - [ ] `python -m pytest tests/ -q` 通过
 - [ ] 没有提交 `data/` `outputs/` 权重；没有用 `git add -f` 绕过 gitignore
 - [ ] 改了指标口径或配置默认值 → 已在群里说过
@@ -357,8 +371,8 @@ git push              # 再推
 ### 6.4 冲突处理
 
 1. 冲突一定在**自己本地**解决，解完 commit 再推。
-2. 冲突出现在 `configs/` 或 `docs/COLLAB.md` → 停下来在群里说一声，确认以谁为准。
-3. 冲突出现在 `src/**` 的同一个函数 → 说明违反了 §3.2，解完之后复盘一句"这个文件以后归谁"。
+2. 冲突出现在 `共用/` 或 `docs/COLLAB.md` → 停下来在群里说一声，确认以谁为准。
+3. 冲突出现在 `数据与评测/` 或 `模型与融合/` 里 → 说明有人动了不属于自己的文件夹，解完之后复盘一句。
 
 > **注意**：git 只能发现"文本冲突"，发现不了"语义冲突"。
 > 比如你改了 `Pair.features` 的顺序、对方改了读它的模型代码 —— 两处不冲突，合并得很干净，但模型输入全错位了，还不报错。
@@ -409,8 +423,8 @@ git push              # 再推
 
 | 文件 | 什么时候写 |
 | --- | --- |
-| `PLAN.md` | 每天开始前更新"今天要做什么"，可以细到 15 分钟粒度 |
-| `PROGRESS.md` | 每天收工前 5 分钟写"做了什么 / 卡在哪 / 明天第一件事" |
+| `计划书.md` | 每天开始前更新"今天要做什么"，可以细到 15 分钟粒度 |
+| `进度书.md` | 每天收工前 5 分钟写"做了什么 / 卡在哪 / 明天第一件事" |
 
 要求（对自己，不是对评分）：
 

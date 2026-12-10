@@ -37,8 +37,8 @@ desktop.ini
 .dsh-acl-recovery/
 
 # ---- 个人笔记（只给自己看，绝不入库）----
-PLAN.md
-PROGRESS.md
+计划书.md
+进度书.md
 
 # ---- 明确允许入库的东西 ----
 # predictions/  测试集预测，体积小，要提交
