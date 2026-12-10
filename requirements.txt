@@ -1,0 +1,9 @@
+numpy>=1.26
+pandas>=2.0
+matplotlib>=3.8
+pyyaml>=6.0
+pytest>=8.0
+
+# 可选：CPU 版 PyTorch。安装方式：
+#   pip install torch --index-url https://download.pytorch.org/whl/cpu
+# 装不上就用 numpy 手写 MLP（<100 行），不影响评分。见 docs/COLLAB.md §0。

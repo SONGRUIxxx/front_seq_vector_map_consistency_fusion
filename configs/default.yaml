@@ -1,0 +1,44 @@
+# 全局实验配置。两人共用，改这里就等于改实验口径。
+# 规则：改阈值/口径必须走 PR，并在 PR 描述里写清楚"改了什么、对指标的影响"。
+
+split:
+  # 占位值：D2 用课程包 meta 核对后改成真实的 2/2/2 场景划分
+  train: ["scene-1077", "scene-1094"]
+  val:   ["scene-1100", "scene-0796"]
+  test:  ["scene-0916", "scene-0553"]
+
+paths:
+  data_root: data
+  out_root: outputs
+
+geom:
+  resample_step_m: 0.5       # 折线等弧长重采样间隔
+  min_polyline_len_m: 2.0    # 短于此长度直接丢弃（噪声短线）
+  heading_bin_deg: 5.0       # 方向场分箱粒度
+
+pairs:
+  spatial_gate_m: 10.0       # 只有这个距离内的折线才生成候选对
+  frame_gap_max: 40          # 最大跨帧间隔，超过视为不相关
+
+rule_baseline:
+  dist_thr_m: 1.0            # 点到线距离阈值
+  theta_thr_deg: 15.0        # 方向差阈值
+
+mlp:
+  hidden: [32, 16]           # 两层，1~3k 参数，CPU 秒级训练
+  lr: 0.01
+  epochs: 200
+  batch_size: 256
+  seed: 0
+  class_weight: balanced     # 正负样本极不平衡，必须处理
+
+fusion:
+  assoc_thr: 0.5             # MLP 概率判同的阈值
+  modes: ["direct", "rule", "model"]
+  near_field_range_m: 20.0   # 加分二：近场优先的距离分界
+  near_field_weight: 3.0     # 加分二：近场观测的权重倍数
+
+eval:
+  lat_tol_m: 0.5             # 覆盖率 / 重复覆盖判定的横向容差
+  hard_neg_dist_m: 1.5       # "难例子集"：距离很近
+  hard_neg_theta_deg: 10.0   # "难例子集"：方向也接近（相邻平行线）
