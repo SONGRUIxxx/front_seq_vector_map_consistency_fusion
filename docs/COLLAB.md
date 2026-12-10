@@ -163,7 +163,7 @@ main                     ← 只放可运行代码 + 团队共享文档
 | --- | --- | --- | --- |
 | `main` | — | 永久 | — |
 | `feat/songrui`、`feat/<组员>` | `feat/<拼音或英文名>` | 全程，可反复提交 | ✅ 只通过 PR |
-| `log/songrui`、`log/<组员>` | `log/<name>` | 全程 | ❌ **永不合并** |
+| `log/songrui`、`log/<组员>` | `log/<name>`（**孤立分支**） | 全程 | ❌ **永不合并** |
 | `fix/<简短描述>` | 临时 | 修完即删 | ✅ 通过 PR |
 
 - 小改动（改个阈值、修个 typo）也走 `feat/<name>` 提交，再 PR。**不要**为每个小改动开新分支，两人项目会乱。
@@ -173,18 +173,27 @@ main                     ← 只放可运行代码 + 团队共享文档
 
 这是本仓库的正式约定（不是变通）：
 
-**做法：单独一条 `log/<name>` 分支，物理上放在另一个工作目录（git worktree）。**
+**做法：单独一条**孤立分支** `log/<name>`（与 main 无共同历史、只含笔记），物理上放在另一个工作目录（git worktree）。**
 
 ```bash
-# 一次性创建（在仓库根目录执行）
-git worktree add -b log/songrui ../fsvmc-notes-songrui
+# 一次性创建（在仓库根目录执行）。--orphan 很关键：分支里只有笔记，没有代码
+git worktree add --orphan -b log/<name> ../fsvmc-notes-<name>
 
 # 之后每天都在这个目录里写计划书和进度书
-cd ../fsvmc-notes-songrui
-#   docs/PLAN-songrui.md      我要做什么
-#   docs/PROGRESS-songrui.md  我做了什么
-git add . && git commit -m "log: 2026-12-11 进度" && git push -u origin log/songrui
+cd ../fsvmc-notes-<name>
+#   docs/PLAN-<name>.md      我要做什么
+#   docs/PROGRESS-<name>.md  我做了什么
+git add . && git commit -m "log: 2026-12-11 进度" && git push -u origin log/<name>
 ```
+
+组员的一次性命令（把 `songrui` 换成自己的名字）：
+
+```bash
+cd <仓库路径>
+git worktree add --orphan -b log/<组员> ../fsvmc-notes-<组员>
+```
+
+> 为什么要 `--orphan`：普通 `git worktree add -b log/x` 会把整个代码库也 checkout 到笔记目录里，你在那个目录改代码就会提交到 `log/x` 分支上 —— 一个很难发现的坑。孤立分支目录里只有两个 md 文件，改代码必须回主仓库。
 
 为什么用 worktree 而不是切分支：
 
